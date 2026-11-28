@@ -11,7 +11,8 @@
 	"workers_dev": true,
 	"preview_urls": true,
 	"routes": [
-		{ "pattern": "54.apexlinks.org", "custom_domain": true },
+		{ "pattern": "54.red9.me", "custom_domain": true },
+		{ "pattern": "ed.red9.me", "custom_domain": true },
 		{ "pattern": "ed.apexlinks.org", "custom_domain": true }
 	]
 }

@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 
-const HERE = '54.apexlinks.org';
-const OLD = ['ed.apexlinks.org', 'ed.apexlinks.workers.dev'];
+const HERE = '54.red9.me';
+const OLD = ['ed.red9.me', 'ed.apexlinks.org', 'ed.apexlinks.workers.dev'];
 
 export const handle: Handle = ({ event, resolve }) => {
 	const { url, request } = event;
