@@ -16,7 +16,7 @@ async function run(href: string, method = 'GET') {
 
 describe('hosts that are not 54', () => {
 	it('sends the old name to 54, path and query intact', async () => {
-		const r = await run('https://ed.apexlinks.org/work/oktai?c=us');
+		const r = await run('https://ed.red9.me/work/oktai?c=us');
 		expect(r).toBeInstanceOf(Response);
 		expect(r.status).toBe(301);
 		expect(r.headers.get('location')).toBe('https://54.red9.me/work/oktai?c=us');
@@ -35,7 +35,7 @@ describe('hosts that are not 54', () => {
 	});
 
 	it('never redirects a write', async () => {
-		const r = await run('https://ed.apexlinks.org/', 'POST');
+		const r = await run('https://ed.red9.me/', 'POST');
 		expect(r).toBeInstanceOf(Response);
 		expect(r.status).toBe(200);
 	});

@@ -39,7 +39,7 @@ export const projects = [
 		title: 'x3',
 		desc: 'Real-time social app: a public board, plus rooms and DMs with reactions, stickers, voice and video calls, push notifications, and streaming AI threads. Voice match pairs people by interest using embeddings.',
 		tags: ['SvelteKit', 'Cloudflare Workers', 'Durable Objects', 'WebRTC', 'Qdrant', 'AI SDK'],
-		url: 'https://x3.apexlinks.org',
+		url: 'https://red9.me',
 		github: 'https://github.com/144126/y2'
 	},
 	{
@@ -53,7 +53,7 @@ export const projects = [
 		title: 'Chess AI Training App',
 		desc: 'Chess training platform where users play against Stockfish with 10 difficulty presets, get AI coaching via Groq, receive interactive hints, and analyze positions. Google OAuth, token-based Paystack payments, Cloudflare Workers, Qdrant backend.',
 		tags: ['SvelteKit', 'Stockfish', 'Groq AI', 'Paystack', 'Cloudflare', 'Qdrant'],
-		url: 'https://e4.apexlinks.org',
+		url: 'https://chess.apexlinks.org',
 		github: 'https://github.com/angelwingscomms/chess'
 	},
 	{

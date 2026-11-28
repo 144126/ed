@@ -13,9 +13,9 @@
 
 	// t = name, u = live url, d = one line
 	const sites = [
-		{ t: 'y2', u: 'https://y2.apexlinks.org', d: 'our real-time social app: posts, rooms, dms, voice and video calls.' },
+		{ t: 'y2', u: 'https://red9.me', d: 'our real-time social app: posts, rooms, dms, voice and video calls.' },
 		{ t: 'beee chess championship', u: 'https://beeeproject.com', d: 'sign-ups and payments for an inter-school chess tournament in abuja.' },
-		{ t: 'e4 chess coach', u: 'https://e4.apexlinks.org', d: 'our free chess coach. it explains every move, from zero.' }
+		{ t: 'e4 chess coach', u: 'https://chess.apexlinks.org', d: 'our free chess coach. it explains every move, from zero.' }
 	];
 	const fan = ['trinh', 'e4', 'chicklet'].map((s) => work.find((w) => w.s === s)!);
 
