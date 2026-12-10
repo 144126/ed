@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 const HERE = '54.red9.me';
 const OLD = ['ed.red9.me', 'ed.apexlinks.workers.dev'];

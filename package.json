@@ -45,9 +45,12 @@
 		"wrangler": "^4.97.0"
 	},
 	"dependencies": {
-		"@fontsource/geist-mono": "^5.2.8",
-		"@fontsource/geist-sans": "^5.2.5",
-		"gsap": "^3.15.0",
-		"lenis": "^1.3.25"
+		"@fontsource-variable/geist": "^5.3.1",
+		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@ui-sdk/core": "0.1.0-beta.24",
+		"@ui-sdk/svelte": "0.1.0-beta.24"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
 	}
 }

@@ -1,97 +1,98 @@
-# Design System Inspired by xAI
+# 54 // architectural monograph
 
-> Category: Portfolio
-> Dark-first, monospace-driven brutalist minimalism with gold, green, and navy accents.
+A pure aesthetics showcase for 54.red9.me: five interactive studies in geometry,
+typography, physics, and archival print. The page is a monograph, not a sales site.
 
-## 1. Visual Theme & Atmosphere
+## 1. Atmosphere
 
-Dark-first minimalism anchored to a near-black navy background (`#0a0e17`). Gold (`#d4a047`) serves as the primary accent -- warm, premium, technical. Green (`#22c55e`) adds a secondary accent for interactive/status elements. Navy (`#0f1a2e`) provides surface depth. The aesthetic is sharp, architectural, and confident -- like xAI's monochrome brutality but warmed by metallic gold and deep navy.
+Dark-first, print-gallery restraint. The composition is built from straight lines,
+hairline frames, tabular telemetry, and generous negative space. Depth comes from
+contrast, hatching, and motion, never from shadows or rounded cards.
 
-No gradients, no decorative frills. Depth comes from contrast and whitespace, not shadows.
+One law above all: **zero curves**. Every corner is square or cut at 45 degrees.
 
-## 2. Color Palette
+## 2. Polarity
 
-### Base
-- `--bg`: `#0a0e17` -- deep navy-black canvas
-- `--fg`: `#f0f2f5` -- warm white text
-- `--fg-secondary`: `rgba(240, 242, 245, 0.7)`
-- `--fg-muted`: `rgba(240, 242, 245, 0.5)`
+Two complete themes, switched from the rail and remembered in `localStorage`.
 
-### Surfaces
-- `--surface`: `#0f1a2e` -- navy depth layer
-- `--surface-hover`: `rgba(15, 26, 46, 0.8)`
-- `--surface-elevated`: `rgba(255, 255, 255, 0.03)`
-- `--border`: `rgba(212, 160, 71, 0.15)`
-- `--border-strong`: `rgba(212, 160, 71, 0.3)`
+### Obsidian (default)
 
-### Accents
-- `--accent`: `#d4a047` -- gold (primary accent, links, CTAs)
-- `--accent-hover`: `#e0b860` -- gold hover
-- `--accent-dim`: `rgba(212, 160, 71, 0.5)`
-- `--green`: `#22c55e` -- secondary accent, success
-- `--green-hover`: `#4ade80`
-- `--green-dim`: `rgba(34, 197, 94, 0.5)`
+- `--bg`: `#070708`
+- `--surface`: `#101012`
+- `--surface-2`: `#17171b`
+- `--fg`: `#f3f1ec`
+- `--fg-muted`: `#a3a099`
+- `--fg-dim`: `#7d7a73`
+- `--line`: `rgba(243, 241, 236, 0.14)`
+- `--line-strong`: `rgba(243, 241, 236, 0.34)`
+- `--accent`: `#ff4338` (signal red9)
+- `--accent-ink`: `#070708`
+- `--chroma-cyan`: `#26d8ff`
 
-### Functional
-- `--success`: `#22c55e`
-- `--warning`: `#f59e0b`
-- `--destructive`: `#ef4444`
-- `--info`: `#3b82f6`
+### Paper
+
+- `--bg`: `#f2efe9`
+- `--surface`: `#e8e4dc`
+- `--surface-2`: `#ddd8ce`
+- `--fg`: `#0a0a0b`
+- `--fg-muted`: `#4a4843`
+- `--fg-dim`: `#625f58`
+- `--line`: `rgba(10, 10, 11, 0.14)`
+- `--line-strong`: `rgba(10, 10, 11, 0.36)`
+- `--accent`: `#c81e14`
+- `--accent-ink`: `#f2efe9`
+- `--chroma-cyan`: `#007ea7`
+
+Contrast is measured in the colour plate and labelled AA or AAA.
 
 ## 3. Typography
 
-- **Display / Mono**: `GeistMono`, `ui-monospace`, `SFMono-Regular`, monospace
-- **Body / Sans**: `Inter`, `system-ui`, sans-serif
+- **Sans / display**: Geist Variable
+- **Mono / telemetry**: Geist Mono Variable
 
-### Scale
-| Role | Family | Size | Weight | LHeight | Tracking |
-|------|--------|------|--------|---------|----------|
-| Hero | GeistMono | clamp(2.5rem, 8vw, 5rem) | 300 | 1.1 | -0.02em |
-| H2 | Inter | 1.75rem | 500 | 1.2 | -0.01em |
-| H3 | Inter | 1.25rem | 500 | 1.3 | normal |
-| Body | Inter | 1rem | 400 | 1.6 | normal |
-| Small | Inter | 0.875rem | 400 | 1.5 | normal |
-| Mono | GeistMono | 0.875rem | 400 | 1.5 | normal |
-| Button | GeistMono | 0.8125rem | 400 | 1 | 0.08em |
+Type is architectural: tight display tracking, tabular numerals, lowercase labels,
+and a live variable specimen. The specimen's blueprint overlay exposes cap height,
+x-height, baseline, descender, and a 45 degree axis.
 
-## 4. Components
+## 4. Geometry
 
-### Buttons
-- **Primary**: gold bg (`#d4a047`), dark text, 0 radius, GeistMono 0.8125rem uppercase 0.08em tracking, 12px 24px pad
-- **Ghost**: transparent, `1px solid rgba(212,160,71,0.3)` border, gold text, same type treatment
-- **Text**: none, gold text, hover to `rgba(212,160,71,0.7)`
+- Zero border radius everywhere.
+- `.cut` chamfers opposite corners with one clip-path variable (`--cut-sm`, `--cut`, `--cut-lg`).
+- `.frame` is a two-layer hairline: outer line, inner surface.
+- `.hatch` and `.hatch-band` are 45 degree architectural hatching.
+- `.slant` is a parallelogram for tabs and tags.
 
-### Cards
-- Bg: `#0f1a2e`, border: `1px solid rgba(212,160,71,0.15)`, 0 radius, pad: 24px
-- Hover: border to `rgba(212,160,71,0.3)`
+## 5. Plates
 
-### Badges
-- Mono 0.75rem uppercase 0.05em tracking, 1px solid border, 4px 8px pad, 0 radius
+1. **Opening monolith** - pointer-reactive diagonal interference field with live angle,
+   velocity, and depth telemetry.
+2. **Chromatic field** - canvas halftone/interference stage with ripple, lattice, horizon,
+   and vortex modes, density and shear controls, 12 fps "twos" cadence, and CMYK split.
+3. **Type as architecture** - editable specimen with weight, tracking, diagonal slice,
+   presets, and an optical blueprint.
+4. **Chamfer physics** - 24-facet spring lattice with damped impulse waves and telemetry.
+5. **Selected works** - the real archive in museum matting, with filter tabs and a
+   full-frame dialog inspector.
+6. **Colour & silence** - polarity tokens, measured contrast, closing aphorism, colophon.
 
-## 5. Layout
+## 6. Layout
 
-- 8px base grid. Scale: 4, 8, 16, 24, 32, 48, 64, 96
-- Max content: 1200px
-- Sharp 0 radius default, 4px for secondary containers
-- No box-shadows -- depth through border opacity + bg shifts
-- Section padding: clamp(3rem, 8vw, 6rem)
-
-## 6. Responsive
-
-- Mobile-first. Breakpoints: 640, 768, 1024, 1280
-- Touch targets min 44px height
-- Full-width buttons on mobile
-- Single column <768, multi-column above
+- Fixed 56px rail with plate index, section nav, and polarity switch.
+- Content max: 1440px.
+- Section rhythm: `py-20` mobile, `py-28` desktop.
+- 12-column desktop grids; single column below `lg`.
+- Every interactive target is at least 44px.
 
 ## 7. Motion
 
-- Transitions: 200ms ease-out
-- Hover: border/opacity shifts, no scale transforms
-- Reduced motion respected
+- Canvas studies are the motion. UI transitions are short and mechanical.
+- `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`.
+- Pointer physics use spring integration with damping, not CSS keyframes.
+- `prefers-reduced-motion` stops animation loops and leaves static, steppable frames.
 
 ## 8. Anti-patterns
 
-- No shadows, no gradients, no decorative illustrations
-- No rounded corners >4px
-- No purple/blue primary accents (gold is the accent)
-- No bold weights for display type
+- No rounded corners, shadows, glass, or gradient decoration.
+- No sales copy, pricing, or service funnel.
+- No colour outside the polarity palette and the red9 signal.
+- No motion that ignores reduced-motion settings.
