@@ -15,23 +15,19 @@ async function run(href: string, method = 'GET') {
 }
 
 describe('hosts that are not 54', () => {
-	it('sends the old name to 54, path and query intact', async () => {
-		const r = await run('https://ed.red9.me/work/oktai?c=us');
-		expect(r).toBeInstanceOf(Response);
-		expect(r.status).toBe(301);
-		expect(r.headers.get('location')).toBe('https://54.red9.me/work/oktai?c=us');
-	});
-
-	it('sends ed.red9.me to 54', async () => {
-		const r = await run('https://ed.red9.me/work');
-		expect(r.headers.get('location')).toBe('https://54.red9.me/work');
+	it('sends ed.red9.me to the cv, any path', async () => {
+		for (const p of ['/', '/work/oktai?c=us']) {
+			const r = await run(`https://ed.red9.me${p}`);
+			expect(r.status).toBe(302);
+			expect(r.headers.get('location')).toBe('https://calm.red9.me/144126');
+		}
 	});
 
 	it('sends the workers.dev host to 54', async () => {
-		const r = await run('https://ed.apexlinks.workers.dev/');
+		const r = await run('https://ed.apexlinks.workers.dev/work?c=us');
 		expect(r).toBeInstanceOf(Response);
 		expect(r.status).toBe(301);
-		expect(r.headers.get('location')).toBe('https://54.red9.me/');
+		expect(r.headers.get('location')).toBe('https://54.red9.me/work?c=us');
 	});
 
 	it('never redirects a write', async () => {
