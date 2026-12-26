@@ -3,7 +3,6 @@ const raw: Record<string, string> = {
 	'2020': `
 apexlnx|the first go at the marketplace that later became apexlinks
 marketlnx|the second go at it, in python
-marketlinks|the third go. simple shopping, chat with the seller
 real_world_vue|learning vue by building somebody else’s app
 sh7-20|an online grocery shop, from the farm to you
 awcc|a school’s website, results and all
@@ -163,8 +162,7 @@ dub|every reply in two voices at once. pick one
 live voice|call an ai from the browser
 jabber|models raised on jabberwocky. blim came out of this
 fns|can fractals shrink a model better than plain rounding?
-flowbot|watches which way a market leans. paper only
-fl|a freelance marketplace with no bidding`
+flowbot|watches which way a market leans. paper only`
 };
 export const wall = Object.entries(raw).map(([y, t]) => ({
 	y,
