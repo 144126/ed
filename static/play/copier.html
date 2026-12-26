@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Copier From Noise</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* layout: rule card beside a square soup of 2,304 tiny programs; stacks on phones */
+:root{
+  --bg:#f6f7f9;--fg:#0b0d12;--dim:#5a6170;--card:#ffffff;--blank:#e3e6ec;
+  --move:#1f6fd1;--write:#7a3fd6;--copy:#c98a00;--loop:#d1206b;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05060a;--fg:#f2f4f8;--dim:#9aa1b2;--card:#0d0f16;--blank:#11131b;--move:#4aa8ff;--write:#a77bff;--copy:#ffd23f;--loop:#ff4f9a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#05060a;--fg:#f2f4f8;--dim:#9aa1b2;--card:#0d0f16;--blank:#11131b;--move:#4aa8ff;--write:#a77bff;--copy:#ffd23f;--loop:#ff4f9a;color-scheme:dark}
+*{border-radius:0!important;box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body)}
+main{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:center;
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.card{width:min(360px,100%);padding:20px 22px 18px;display:grid;gap:13px;background:var(--card);
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+h1{margin:0;font:700 25px/1.12 var(--display);text-wrap:balance}
+p{margin:0;font-size:13.5px;line-height:1.5;color:var(--dim)}
+p b{color:var(--fg);font-weight:500}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12.5px;color:var(--dim);margin:0}
+.legend dt{font:700 13px/1.3 var(--mono);display:flex;gap:4px}
+.legend dd{margin:0;line-height:1.3}
+.sw{display:inline-block;width:9px;height:9px;margin-right:2px;align-self:center}
+#chart{width:100%;height:52px;display:block}
+.stats{display:flex;justify-content:space-between;font:500 12px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim)}
+.stats b{color:var(--fg)}
+#born{font:500 12.5px/1.4 var(--mono);color:var(--fg);padding:8px 10px;background:var(--blank);
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.top{display:grid;gap:6px}
+.top .eyebrow{display:flex;justify-content:space-between}
+#code{font:700 12px/1.35 var(--mono);word-break:break-all;letter-spacing:.06em;margin:0}
+button{justify-self:start;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--fg);border:0;padding:10px 16px;cursor:pointer;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+button:focus-visible{outline:2px solid var(--loop);outline-offset:2px}
+.soup{width:min(calc(100vh - 48px),720px,100%);aspect-ratio:1;max-width:100%;image-rendering:pixelated;display:block;background:var(--blank)}
+@media (max-width:760px){.soup{order:-1}}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+  <div class="eyebrow">Copier from noise</div>
+  <h1>Random code meets random code. Copiers appear.</h1>
+  <p>Each square is a <b>random 64-symbol program</b>. Every round, each square meets a neighbour. Their code is glued together, run once, then split back. <b>Nobody writes a copier.</b> Watch one appear and spread.</p>
+  <dl class="legend">
+    <dt><span class="sw" style="background:var(--move)"></span>&lt; &gt;</dt><dd>move the read hand</dd>
+    <dt><span class="sw" style="background:var(--write)"></span>{ }</dt><dd>move the write hand</dd>
+    <dt><span class="sw" style="background:var(--copy)"></span>. ,</dt><dd>copy a symbol read→write, or back</dd>
+    <dt><span class="sw" style="background:var(--loop)"></span>[ ]</dt><dd>repeat until the read hand sees a blank</dd>
+  </dl>
+  <canvas id="chart" aria-label="Share of squares that are copiers, over time"></canvas>
+  <div class="stats"><span>round <b id="round">0</b></span><span>copiers <b id="variety">0%</b></span></div>
+  <div id="born">Still random. No copier yet.</div>
+  <div class="top"><div class="eyebrow"><span>Most common program</span><span id="count"></span></div><p id="code"></p></div>
+  <button id="reset">Restart with new noise</button>
+</section>
+<canvas class="soup" id="soup" width="384" height="384" aria-label="2,304 programs, each drawn as an 8 by 8 block of coloured symbols"></canvas>
+</main>
+
+<script>
+// symbols: 0 blank, 1 <, 2 >, 3 {, 4 }, 5 ., 6 ,, 7 [, 8 ]
+const SIDE=48,L=64,N=SIDE*SIDE,MAX=8192,MUT=0.00024,GLYPH=" <>{}.,[]";
+const soup=new Uint8Array(N*L),t=new Uint8Array(128),order=new Int32Array(N),used=new Uint8Array(N);
+const sc=document.getElementById("soup"),sx=sc.getContext("2d"),img=sx.createImageData(384,384),px=new Uint32Array(img.data.buffer);
+const chart=document.getElementById("chart"),cx=chart.getContext("2d");
+let round,hist,born,pal,dim,theme,fam=new Uint8Array(729),sq=new Uint8Array(N);
+
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function rgb(c){sx.fillStyle=c;const h=sx.fillStyle.slice(1);return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+const pack=([r,g,b])=>(0xff000000|b<<16|g<<8|r)>>>0;
+function read_theme(){
+  theme={fg:css("--fg"),dim:css("--dim"),loop:css("--loop"),copy:css("--copy")};
+  const b=css("--blank"),m=css("--move"),w=css("--write"),c=css("--copy"),l=css("--loop");
+  const bg=rgb(b),cs=[b,m,m,w,w,c,c,l,l].map(rgb);
+  pal=Uint32Array.from(cs.map(pack));
+  // noise is drawn faint, so the copier family stands out
+  dim=Uint32Array.from(cs.map(c=>pack(c.map((v,i)=>Math.round(bg[i]+(v-bg[i])*.22)))));
+}
+
+function seed(){
+  for(let i=0;i<soup.length;i++)soup[i]=Math.random()*9|0;
+  for(let i=0;i<N;i++)order[i]=i;
+  round=0;hist=[];born=0;sq.fill(0);
+  document.getElementById("born").textContent="Still random. No copier yet.";
+  top_program();
+}
+
+function run(){
+  let ip=0,h0=0,h1=0,s=0;
+  for(;s<MAX&&ip<128;s++){
+    switch(t[ip]){
+      case 1:h0=(h0+127)&127;break;
+      case 2:h0=(h0+1)&127;break;
+      case 3:h1=(h1+127)&127;break;
+      case 4:h1=(h1+1)&127;break;
+      case 5:t[h1]=t[h0];break;
+      case 6:t[h0]=t[h1];break;
+      case 7:if(!t[h0]){let d=1;while(d&&++ip<128){if(t[ip]===7)d++;else if(t[ip]===8)d--}if(d)return}break;
+      case 8:if(t[h0]){let d=1;while(d&&--ip>=0){if(t[ip]===8)d++;else if(t[ip]===7)d--}if(d)return}break;
+    }
+    ip++;
+  }
+}
+
+function epoch(){
+  for(let i=N-1;i>0;i--){const j=Math.random()*(i+1)|0,a=order[i];order[i]=order[j];order[j]=a}
+  used.fill(0);
+  for(let k=0;k<N;k++){
+    const a=order[k];if(used[a])continue;
+    const ax=a%SIDE,ay=a/SIDE|0;let b=-1;
+    for(let r=0;r<8;r++){const c=((ay+(Math.random()*5|0)-2+SIDE)%SIDE)*SIDE+(ax+(Math.random()*5|0)-2+SIDE)%SIDE;if(c!==a&&!used[c]){b=c;break}}
+    if(b<0)continue;
+    used[a]=used[b]=1;
+    t.set(soup.subarray(a*L,a*L+L),0);t.set(soup.subarray(b*L,b*L+L),L);
+    run();
+    soup.set(t.subarray(0,L),a*L);soup.set(t.subarray(L),b*L);
+  }
+  for(let m=Math.round(soup.length*MUT);m>0;m--)soup[Math.random()*soup.length|0]=Math.random()*9|0;
+  round++;
+  if(round%30===0)top_program();
+  if(round%4===0)measure();
+}
+
+// share of squares that belong to the copier family
+function measure(){
+  let n=0;
+  for(let p=0;p<N;p++){const o=p*L;let hit=0;for(let i=0;i<L-2;i++)hit+=fam[soup[o+i]*81+soup[o+i+1]*9+soup[o+i+2]];sq[p]=hit>31;n+=sq[p]}
+  const v=n/N;hist.push(v);if(hist.length>400)hist.shift();
+  if(!born&&v>0.1){born=round;document.getElementById("born").textContent=`A copier appeared by round ${round}. Nobody wrote it.`}
+}
+
+function top_program(){
+  const m=new Map();let best="",bn=0;
+  for(let p=0;p<N;p++){const k=String.fromCharCode(...soup.subarray(p*L,p*L+L));const v=(m.get(k)||0)+1;m.set(k,v);if(v>bn){bn=v;best=k}}
+  // copier family = squares sharing most 3-symbol pieces with the top program
+  fam.fill(0);if(bn>2)for(let i=0;i<L-2;i++)fam[best.charCodeAt(i)*81+best.charCodeAt(i+1)*9+best.charCodeAt(i+2)]=1;
+  const code=document.getElementById("code");code.replaceChildren();
+  const col=["var(--dim)","var(--move)","var(--move)","var(--write)","var(--write)","var(--copy)","var(--copy)","var(--loop)","var(--loop)"];
+  for(const ch of best){const s=document.createElement("span"),k=ch.charCodeAt(0);s.textContent=k?GLYPH[k]:"·";s.style.color=col[k];code.append(s)}
+  document.getElementById("count").textContent=bn>1?`${bn} copies`:"all unique";
+}
+
+function draw(){
+  for(let p=0;p<N;p++){
+    const ox=(p%SIDE)*8,oy=(p/SIDE|0)*8,o=p*L;
+    const pp=sq[p]?pal:dim;
+    for(let i=0;i<L;i++)px[(oy+(i>>3))*384+ox+(i&7)]=pp[soup[o+i]];
+  }
+  sx.putImageData(img,0,0);
+  const w=chart.clientWidth,h=52,dpr=Math.min(devicePixelRatio||1,2);
+  if(chart.width!==w*dpr){chart.width=w*dpr;chart.height=h*dpr}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+  const y=v=>h-3-v*(h-6);
+  cx.strokeStyle=theme.dim;cx.globalAlpha=.35;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(0,y(.1));cx.lineTo(w,y(.1));cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+  if(hist.length>1){
+    cx.strokeStyle=theme.copy;cx.lineWidth=2;cx.beginPath();
+    hist.forEach((v,i)=>{const x=i/(hist.length-1)*w;i?cx.lineTo(x,y(v)):cx.moveTo(x,y(v))});cx.stroke();
+    const v=hist.at(-1);cx.fillStyle=theme.fg;cx.fillRect(w-3,y(v)-3,6,6);
+    document.getElementById("variety").textContent=Math.round(v*100)+"%";
+  }
+  document.getElementById("round").textContent=round.toLocaleString();
+}
+
+function loop(){const t0=performance.now();do epoch();while(performance.now()-t0<14);draw();requestAnimationFrame(loop)}
+document.getElementById("reset").onclick=seed;
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",read_theme);
+new MutationObserver(read_theme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+read_theme();seed();loop();
+</script>
+</body>
+</html>

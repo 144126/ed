@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One Rule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* layout: full-bleed petri dish, one chamfered card holding the rule */
+:root{
+  --bg:#f6f7f9;--fg:#0b0d12;--dim:#5a6170;--card:#ffffffe6;--line:#0b0d12;
+  --cold:#1f6fd1;--hot:#d1206b;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#05060a;--fg:#f2f4f8;--dim:#9aa1b2;--card:#05060ad9;--line:#f2f4f8;--cold:#4aa8ff;--hot:#ff4f9a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#05060a;--fg:#f2f4f8;--dim:#9aa1b2;--card:#05060ad9;--line:#f2f4f8;--cold:#4aa8ff;--hot:#ff4f9a;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden}
+*{border-radius:0!important}
+#dish{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));
+  width:min(340px,calc(100% - 32px));padding:18px 20px 16px;display:grid;gap:12px;
+  background:var(--card);backdrop-filter:blur(6px);
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+h1{margin:0;font:700 26px/1.1 var(--display);text-wrap:balance}
+p{margin:0;font-size:13.5px;line-height:1.5;color:var(--dim)}
+p b{color:var(--fg);font-weight:500}
+.cold{color:var(--cold)}.hot{color:var(--hot)}
+#chart{width:100%;height:56px;display:block}
+.stats{display:flex;justify-content:space-between;font:500 12px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--dim)}
+.stats span b{color:var(--fg)}
+.row{display:flex;gap:10px;align-items:center}
+label{font:500 12px/1 var(--mono);color:var(--dim)}
+input[type=range]{flex:1;accent-color:var(--fg)}
+button{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--fg);border:0;padding:10px 14px;cursor:pointer;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.hide{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px))}
+@media (max-width:480px){.card{gap:9px;padding:14px 16px 12px}h1{font-size:21px}}
+body{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<canvas id="dish"></canvas>
+<section class="card" id="card">
+  <div class="eyebrow">The only rule</div>
+  <h1>Alone? You die. A dot with company copies itself into your place.</h1>
+  <p>Each dot has <b>one number</b>: how hard it moves toward its nearest dot. <span class="cold">Blue</span> runs away. <span class="hot">Pink</span> chases. Copies get the number slightly changed. Nobody tunes it. Watch the average climb.</p>
+  <canvas id="chart"></canvas>
+  <div class="stats"><span>avg chase <b id="avg">0.00</b></span><span>deaths <b id="deaths">0</b></span></div>
+  <div class="row"><label for="heat">heat</label><input id="heat" type="range" min="0" max="3" step="0.1" value="1"><button id="reset">Restart</button></div>
+</section>
+<button class="hide" id="hide">Hide card</button>
+
+<script>
+const dish=document.getElementById("dish"),ctx=dish.getContext("2d");
+const chart=document.getElementById("chart"),cctx=chart.getContext("2d");
+const R=24,NEAR=6,REST=4,SPEED=1.2,DIE=0.02,MUT=0.03;
+let W,H,N,cols,rows,x,y,g,lonely,head,next,deaths=0,tick=0,hist=[],pal=[],theme={};
+
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function read_theme(){
+  theme={bg:css("--bg"),fg:css("--fg"),dim:css("--dim"),cold:css("--cold"),hot:css("--hot")};
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark";
+  // gene -1..1 maps blue -> pink
+  pal=Array.from({length:65},(_,i)=>{const t=i/64;return `hsl(${205+t*125},${90}%,${dark?55+t*10:38+t*6}%)`});
+  ctx.fillStyle=theme.bg;ctx.fillRect(0,0,W,H);
+}
+
+function size(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  for(const [c,w,h] of [[dish,W,H],[chart,chart.clientWidth,56]]){c.width=w*dpr;c.height=h*dpr;c.getContext("2d").setTransform(dpr,0,0,dpr,0,0)}
+  cols=Math.ceil(W/R);rows=Math.ceil(H/R);
+}
+
+function seed(){
+  size();
+  N=Math.round(W*H*0.006);
+  x=new Float32Array(N);y=new Float32Array(N);g=new Float32Array(N);lonely=new Uint8Array(N);next=new Int32Array(N);
+  for(let i=0;i<N;i++){x[i]=Math.random()*W;y[i]=Math.random()*H;g[i]=Math.random()*2-1}
+  deaths=0;tick=0;hist=[];read_theme();
+}
+
+const wrap=(d,s)=>d>s/2?d-s:d<-s/2?d+s:d;
+
+function step(heat){
+  head=new Int32Array(cols*rows).fill(-1);
+  for(let i=0;i<N;i++){const c=((y[i]/R|0)%rows)*cols+((x[i]/R|0)%cols);next[i]=head[c];head[c]=i}
+  for(let i=0;i<N;i++){
+    const cx=x[i]/R|0,cy=y[i]/R|0;let best=R*R,bx=0,by=0,near=0;
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+      for(let j=head[((cy+oy+rows)%rows)*cols+(cx+ox+cols)%cols];j>=0;j=next[j]){
+        if(j===i)continue;
+        const dx=wrap(x[j]-x[i],W),dy=wrap(y[j]-y[i],H),d2=dx*dx+dy*dy;
+        if(d2<NEAR*NEAR)near++;
+        if(d2<best){best=d2;bx=dx;by=dy}
+      }
+    }
+    lonely[i]=near===0;
+    let mx=(Math.random()+Math.random()-1)*heat*2,my=(Math.random()+Math.random()-1)*heat*2;
+    if(best<R*R){const d=Math.sqrt(best)||1,f=g[i]*Math.max(-SPEED,Math.min(SPEED,d-REST))/d;mx+=bx*f;my+=by*f}
+    x[i]=(x[i]+mx+W)%W;y[i]=(y[i]+my+H)%H;
+  }
+  // the rule
+  for(let i=0;i<N;i++){
+    if(!lonely[i]||Math.random()>DIE)continue;
+    for(let t=0;t<30;t++){const k=Math.random()*N|0;if(lonely[k])continue;
+      x[i]=(x[k]+Math.random()*4-2+W)%W;y[i]=(y[k]+Math.random()*4-2+H)%H;
+      g[i]=Math.max(-1,Math.min(1,g[k]+(Math.random()+Math.random()-1)*MUT*2));deaths++;break}
+  }
+  if(++tick%20===0){let s=0;for(let i=0;i<N;i++)s+=g[i];hist.push(s/N);if(hist.length>300)hist.shift()}
+}
+
+function draw(){
+  ctx.globalAlpha=0.35;ctx.fillStyle=theme.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  for(let b=0;b<65;b++){ctx.fillStyle=pal[b];ctx.beginPath();
+    for(let i=0;i<N;i++)if(((g[i]+1)*32+.5|0)===b)ctx.rect(x[i]-1,y[i]-1,2,2);
+    ctx.fill()}
+  const cw=chart.clientWidth,ch=56,ym=v=>ch/2-v*(ch/2-4);
+  cctx.clearRect(0,0,cw,ch);
+  cctx.strokeStyle=theme.dim;cctx.globalAlpha=.35;cctx.setLineDash([3,4]);cctx.beginPath();cctx.moveTo(0,ch/2);cctx.lineTo(cw,ch/2);cctx.stroke();cctx.setLineDash([]);cctx.globalAlpha=1;
+  if(hist.length>1){
+    const gr=cctx.createLinearGradient(0,0,0,ch);gr.addColorStop(0,theme.hot);gr.addColorStop(1,theme.cold);
+    cctx.strokeStyle=gr;cctx.lineWidth=2;cctx.beginPath();
+    hist.forEach((v,i)=>{const px=i/299*cw;i?cctx.lineTo(px,ym(v)):cctx.moveTo(px,ym(v))});cctx.stroke();
+    const v=hist.at(-1);cctx.fillStyle=theme.fg;cctx.fillRect((hist.length-1)/299*cw-3,ym(v)-3,6,6);
+    document.getElementById("avg").textContent=(v>=0?"+":"")+v.toFixed(2);
+  }
+  document.getElementById("deaths").textContent=deaths.toLocaleString();
+}
+
+const heat=document.getElementById("heat"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(){const h=+heat.value;for(let s=0;s<(reduce?1:2);s++)step(h);draw();requestAnimationFrame(loop)}
+document.getElementById("reset").onclick=seed;
+document.getElementById("hide").onclick=e=>{const c=document.getElementById("card");c.hidden=!c.hidden;e.target.textContent=c.hidden?"Show card":"Hide card"};
+addEventListener("resize",()=>{const ow=W,oh=H;size();for(let i=0;i<N;i++){x[i]=x[i]/ow*W;y[i]=y[i]/oh*H}read_theme()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",read_theme);
+new MutationObserver(read_theme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+seed();loop();
+</script>
+</body>
+</html>

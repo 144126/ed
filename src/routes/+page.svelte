@@ -1,151 +1,191 @@
 <script lang="ts">
-	import Rail from '#lib/components/Rail.svelte';
-	import SectionBand from '#lib/components/SectionBand.svelte';
-	import HeroField from '#lib/components/HeroField.svelte';
-	import PlateField from '#lib/components/PlateField.svelte';
-	import PlateType from '#lib/components/PlateType.svelte';
-	import PlateFacets from '#lib/components/PlateFacets.svelte';
-	import PlateArchive from '#lib/components/PlateArchive.svelte';
-	import PlateSystem from '#lib/components/PlateSystem.svelte';
-	import WatClock from '#lib/components/WatClock.svelte';
+	import { onMount } from 'svelte';
+	import { Button } from '@ui-sdk/svelte/button';
+	import { Toggle } from '@ui-sdk/svelte/toggle';
+	import Mark from '#lib/components/Mark.svelte';
+	import Trick from '#lib/components/Trick.svelte';
+	import View from '#lib/components/View.svelte';
+	import { deck, spare, suits, type piece } from '#lib/deck';
+	import { mute } from '#lib/sound';
+	import { Table } from '#lib/table.svelte';
+	import { total, wall } from '#lib/wall';
 
-	type Theme = 'obsidian' | 'paper';
+	let canvas: HTMLCanvasElement, stage: HTMLElement, all: HTMLElement;
+	let hold = $state<HTMLElement | null>(null);
+	let quiet = $state(false);
+	let extra = $state(-1);
+	let word = $state<[string, string] | null>(null);
+	let over = $state(-1);
 
-	let theme = $state<Theme>('obsidian');
-	let active = $state(0);
-	let telemetry = $state({ angle: 45, velocity: 0, depth: 0 });
+	const t = new Table(() => ({
+		canvas,
+		stage,
+		slots: [...all.querySelectorAll<HTMLElement>('.slot')],
+		hold: () => hold
+	}));
+	const it = $derived<piece | null>(t.view >= 0 ? deck[t.view] : extra >= 0 ? spare[extra] : null);
 
-	function set_theme(t: Theme) {
-		theme = t;
-		if (t === 'paper') document.documentElement.dataset.theme = 'paper';
-		else delete document.documentElement.dataset.theme;
-		try {
-			localStorage.setItem('54_theme', t);
-		} catch {
-			/* storage can be blocked, the polarity still applies */
-		}
-		document
-			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', t === 'paper' ? '#f2efe9' : '#070708');
-	}
-
-	$effect(() => {
-		if (document.documentElement.dataset.theme === 'paper') theme = 'paper';
+	onMount(() => {
+		t.start();
+		if (import.meta.env.DEV) Object.assign(window, { __t: t });
+		return () => t.end();
 	});
 
-	$effect(() => {
-		const ids = ['top', 'field', 'type', 'facets', 'archive', 'system'];
-		const els = ids
-			.map((id) => document.getElementById(id))
-			.filter((el): el is HTMLElement => el !== null);
-		let raf = 0;
-		const read = () => {
-			raf = 0;
-			const line = window.scrollY + 120;
-			let best = 0;
-			els.forEach((el, i) => {
-				if (el.getBoundingClientRect().top + window.scrollY <= line) best = i;
-			});
-			active = best;
-		};
-		const on_scroll = () => {
-			if (!raf) raf = requestAnimationFrame(read);
-		};
-		read();
-		window.addEventListener('scroll', on_scroll, { passive: true });
-		window.addEventListener('resize', on_scroll);
-		return () => {
-			if (raf) cancelAnimationFrame(raf);
-			window.removeEventListener('scroll', on_scroll);
-			window.removeEventListener('resize', on_scroll);
-		};
-	});
+	const step = (n: number) => {
+		if (extra >= 0) extra = (extra + n + spare.length) % spare.length;
+		else t.open((t.view + n + deck.length) % deck.length, n);
+	};
+	const close = () => {
+		extra = -1;
+		t.close();
+	};
+	const leave = (deck: boolean) => {
+		t.leave();
+		if (deck) requestAnimationFrame(() => document.getElementById('deck')?.scrollIntoView());
+	};
+	// a card leans towards the pointer
+	const lean = (e: PointerEvent & { currentTarget: HTMLElement }) => {
+		if (e.pointerType === 'touch') return;
+		const q = e.currentTarget.getBoundingClientRect();
+		e.currentTarget.style.setProperty('--rx', `${((e.clientY - q.top) / q.height - 0.5) * -16}deg`);
+		e.currentTarget.style.setProperty('--ry', `${((e.clientX - q.left) / q.width - 0.5) * 20}deg`);
+	};
 </script>
 
-<Rail {active} {theme} ontheme={set_theme} />
-
-<main>
-	<section id="top" class="relative min-h-[100svh] overflow-hidden pt-14">
-		<HeroField ontelemetry={(t) => (telemetry = t)} />
-		<div class="scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
-
-		<div
-			class="relative z-10 mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-[1440px] flex-col justify-between px-4 py-5 md:px-8 md:py-7"
-		>
-			<div class="micro flex items-start justify-between gap-4 text-fg-muted">
-				<p>54.red9.me // visual monograph</p>
-				<WatClock />
+<div class="page" class:live={t.live} class:locked={t.step >= 0} inert={t.step >= 0}>
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<header
+		class="hero"
+		class:point={over >= 0}
+		onpointerleave={() => (over = -1)}
+		onpointermove={(e) => (over = e.pointerType === 'touch' ? -1 : t.hit(e.clientX, e.clientY))}
+		onclick={(e) => {
+			if ((e.target as Element).closest('a,button')) return;
+			const i = t.hit(e.clientX, e.clientY);
+			if (i >= 0) t.open(i);
+		}}
+	>
+		<div class="stage" bind:this={stage}>
+			{#if t.flat}<img src="/og.jpg" alt="" />{/if}{#if over >= 0}<span class="tag"
+					>{deck[over].n}</span
+				>{/if}
+		</div>
+		<div class="intro">
+			<h1>this is a full deck of cards. every one is something i made.</h1>
+			<div>
+				<p>
+					i’m ed. these are games, films, tiny ais, logos, comics, and a few things that are hard to
+					explain.
+				</p>
+				<div class="btns">
+					{#if !t.flat}<Button class="btn hot" onclick={() => t.trick()}
+							>let me read your mind</Button
+						>{/if}
+					<a class="btn" href="#deck">just show me the cards</a>
+				</div>
 			</div>
+		</div>
+	</header>
 
-			<div class="grid gap-8 py-10 lg:grid-cols-12 lg:items-end">
-				<div class="lg:col-span-7">
-					<div class="relative inline-block">
-						<span
-							class="mono block text-[clamp(5.5rem,16vw,13.5rem)] leading-[0.85] font-extrabold tracking-[-0.06em] text-fg"
-							aria-hidden="true">54</span
+	<main id="deck" bind:this={all}>
+		{#each suits as g (g.s)}
+			{@const cards = deck.map((c, i) => ({ c, i })).filter((x) => x.c.s === g.s)}
+			<section class="suit {g.s}" aria-labelledby="s-{g.s}">
+				<h2 id="s-{g.s}"><Mark s={g.s} /><span>{g.t}</span></h2>
+				{#each cards as { c, i } (c.i)}
+					<button class="one" onclick={() => t.open(i)} onpointermove={lean}>
+						<span class="slot"
+							><img
+								src="/c/{c.i}.webp"
+								alt=""
+								width="500"
+								height="700"
+								decoding="async"
+								style:opacity={t.live && t.seat[i] !== 'slot' ? 0 : 1}
+							/></span
 						>
-						<span
-							class="absolute top-2 -right-5 block h-[72%] w-[3px] rotate-45 bg-accent md:-right-9"
-							aria-hidden="true"
-						></span>
-					</div>
-					<h1
-						class="mt-6 text-[clamp(1.75rem,4.2vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.04em]"
-					>
-						<span class="block">form without ornament.</span>
-						<span class="block">motion with weight.</span>
-					</h1>
-				</div>
-				<div class="lg:col-span-5 lg:justify-self-end">
-					<p class="max-w-[44ch] text-sm leading-[1.55] text-fg-muted md:text-base">
-						five interactive studies in geometry, typography, physics, and archival print.
-					</p>
-				</div>
-			</div>
+						<b>{c.n}</b>
+						<span class="cap">{c.c}</span>
+					</button>
+				{/each}
+			</section>
+		{/each}
+	</main>
 
-			<div class="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-line pt-4">
-				<div class="micro flex flex-wrap gap-x-5 gap-y-1 text-fg-dim">
-					<span>angle {telemetry.angle.toFixed(1).padStart(5, '0')} deg</span>
-					<span>velocity {String(Math.round(telemetry.velocity)).padStart(3, '0')} px/s</span>
-					<span>depth {String(Math.round(telemetry.depth)).padStart(2, '0')}%</span>
-				</div>
-				<a
-					href="#field"
-					class="cut cut-sm ml-auto inline-flex min-h-11 items-center gap-3 border border-line-strong bg-surface px-4 micro text-fg transition-[transform,border-color,color] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]"
-				>
-					enter plate 01 <span aria-hidden="true">↓</span>
-				</a>
-			</div>
+	<section class="spare" aria-labelledby="spare">
+		<h2 id="spare">a deck only holds 54, so these had to sit out.</h2>
+		<div>
+			{#each spare as s, i (s.i)}
+				<button onclick={() => (extra = i)}>
+					<span
+						><img
+							src={s.v ? `/v/${s.v}.webp` : s.g![0]}
+							alt=""
+							loading="lazy"
+							decoding="async"
+						/></span
+					>
+					<b>{s.n}</b>
+					<span class="cap">{s.c}</span>
+				</button>
+			{/each}
 		</div>
 	</section>
 
-	<SectionBand />
-	<PlateField />
-	<SectionBand />
-	<PlateType />
-	<SectionBand />
-	<PlateFacets />
-	<SectionBand />
-	<PlateArchive />
-	<SectionBand />
-	<PlateSystem {theme} />
-</main>
+	<section class="wall" aria-labelledby="wall">
+		<h2 id="wall">and {total} other things i started, finished, or broke since 2020.</h2>
+		<p class="what" aria-live="polite">
+			{#if word}<b>{word[0]}</b> {word[1]}{:else}point at a name, or tap one.{/if}
+		</p>
+		{#each wall as y (y.y)}
+			<div class="year">
+				<h3>{y.y}</h3>
+				<p>
+					{#each y.l as l (l[0])}
+						<button
+							class:on={word === l}
+							onpointerenter={(e) => e.pointerType !== 'touch' && (word = l)}
+							onfocus={() => (word = l)}
+							onclick={() => (word = l)}>{l[0]}<span class="sr">, {l[1]}.</span></button
+						>
+					{/each}
+				</p>
+			</div>
+		{/each}
+	</section>
 
-<style>
-	.scrim {
-		background:
-			linear-gradient(
-				90deg,
-				var(--bg) 0%,
-				color-mix(in srgb, var(--bg) 80%, transparent) 36%,
-				transparent 68%
-			),
-			linear-gradient(
-				180deg,
-				color-mix(in srgb, var(--bg) 65%, transparent) 0%,
-				transparent 22%,
-				transparent 74%,
-				color-mix(in srgb, var(--bg) 80%, transparent) 100%
-			);
-	}
-</style>
+	<footer>
+		<p>that’s the whole deck.</p>
+		<div class="btns">
+			<Button class="btn hot" onclick={() => t.again()}>shuffle it again</Button>
+			<a class="btn" href="https://github.com/144126">the code</a>
+			<a class="btn" href="https://ed.red9.me">the boring version</a>
+		</div>
+	</footer>
+</div>
+
+{#if t.step >= 0}<div class="felt"></div>{/if}
+<canvas bind:this={canvas} popover="manual" aria-hidden="true"></canvas>
+{#if t.step >= 0}<Trick {t} onquit={leave} onopen={(i) => (t.leave(), t.open(i))} />{/if}
+<View
+	{it}
+	seated={!t.live || (t.view >= 0 && t.seat[t.view] === 'view')}
+	bind:hold
+	onclose={close}
+	onstep={step}
+/>
+
+{#if t.step >= 0}
+	<Toggle
+		class="btn sq sound"
+		aria-label="sound"
+		pressed={!quiet}
+		onPressedChange={(p: boolean) => ((quiet = !p), mute(!p))}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+			><path d="M3 9v6h4l5 5V4L7 9Z" fill="currentColor" />{#if quiet}<path
+					d="m16 9 6 6m0-6-6 6"
+				/>{:else}<path d="m16 8 3 4-3 4m3-11 4 7-4 7" />{/if}</svg
+		>
+	</Toggle>
+{/if}

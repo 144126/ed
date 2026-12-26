@@ -8,7 +8,10 @@ export const handle: Handle = ({ event, resolve }) => {
 	if (request.method === 'GET' || request.method === 'HEAD') {
 		// 302: this name used to 301 here, so keep browsers from caching it again
 		if (url.hostname === 'ed.red9.me')
-			return new Response(null, { status: 302, headers: { location: CV, 'cache-control': 'no-store' } });
+			return new Response(null, {
+				status: 302,
+				headers: { location: CV, 'cache-control': 'no-store' }
+			});
 		if (url.hostname === 'ed.apexlinks.workers.dev')
 			return new Response(null, {
 				status: 301,
